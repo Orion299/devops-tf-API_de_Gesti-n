@@ -1,0 +1,187 @@
+name: DevOps Pipeline - API de Inventarios
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: "1 · Build"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Verificar que la imagen construye
+        run: docker build -t inventarios-api:${{ github.sha }} .
+      - name: Inventario de dependencias
+        run: npm ls --depth=0
+
+  test:
+    name: "2 · Test (AAA)"
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Ejecutar pruebas unitarias con cobertura
+        run: npm run test:coverage -- --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ github.sha }}
+          path: coverage/
+          if-no-files-found: warn
+
+  lint:
+    name: "3 · Lint + DevSecOps"
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Escaneo de dependencias de producción
+        run: npm audit --omit=dev --audit-level=high
+      - name: Escaneo de secretos en el código
+        run: bash scripts/check-secrets.sh
+
+  artifact:
+    name: "4 · Artifact + escaneo de imagen"
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normalizar nombre de imagen (GHCR exige minúsculas)
+        run: echo "IMAGE_NAME=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Publicar imagen versionada
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ startsWith(github.ref, 'refs/tags/v') && format('{0}:{1}', env.IMAGE_NAME, github.ref_name) || '' }}
+      - name: Escanear imagen con Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Empaquetar código fuente
+        run: tar --exclude=node_modules --exclude=.git --exclude=coverage -czf source.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-${{ github.sha }}
+          path: source.tar.gz
+
+  release:
+    name: "5 · Release"
+    needs: artifact
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-${{ github.sha }}
+          path: release-artifact
+      - name: Crear GitHub Release cuando hay tag v*
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: v1.0.0 - API de Inventarios
+          body_path: RELEASE_NOTES.md
+          files: release-artifact/source.tar.gz
+          generate_release_notes: true
+      - name: "Sin tag: omitir Release"
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        run: echo "Push en main sin tag; el Release se creará al publicar v1.0.0."
+
+  deploy:
+    name: "6 · Deploy en EC2 + /health"
+    needs: release
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar directory remoto
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: mkdir -p /home/${{ secrets.EC2_USER }}/devops-tf
+      - name: Copiar docker-compose, monitoring y k8s
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "docker-compose.yml,monitoring/,k8s/,scripts/"
+          target: /home/${{ secrets.EC2_USER }}/devops-tf
+      - name: Desplegar y verificar /health
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          IMAGE_NAME: ghcr.io/${{ github.repository }}
+          IMAGE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: GHCR_TOKEN,IMAGE_NAME,IMAGE_TAG
+          script: |
+            set -e
+            cd /home/${{ secrets.EC2_USER }}/devops-tf
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            IMAGE_NAME="$(echo "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')"
+            docker pull "${IMAGE_NAME}:${IMAGE_TAG}"
+            export IMAGE_NAME IMAGE_TAG
+            docker compose up -d
+            for i in $(seq 1 20); do
+              if curl -fsS http://localhost:3000/health; then
+                echo "Despliegue verificado: /health OK"
+                exit 0
+              fi
+              sleep 3
+            done
+            echo "Fallo: /health no respondió"
+            exit 1
