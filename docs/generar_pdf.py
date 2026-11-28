@@ -241,7 +241,7 @@ seccion(10, "Seguridad DevSecOps", [
         "SAST con ESLint dentro del stage 3.",
         "Dependencias de producción auditadas con npm audit --audit-level=high (0 vulnerabilidades).",
         "scripts/check-secrets.sh busca .env versionado, claves AWS/GitHub y llaves privadas.",
-        "Trivy escanea la imagen publicada y falla ante vulnerabilidades HIGH/CRITICAL sin parche.",
+        "Trivy escanea los paquetes del sistema de la imagen publicada y falla ante vulnerabilidades HIGH/CRITICAL sin parche; las dependencias Node se auditan con npm audit.",
         "Dependabot propone actualizaciones semanales de npm y GitHub Actions.",
         "Imagen con usuario no root e IAM con privilegios mínimos.",
     ]),

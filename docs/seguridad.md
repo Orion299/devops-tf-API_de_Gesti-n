@@ -9,7 +9,7 @@
 | SAST estático | ESLint en stage 3 | Código peligroso, variables no usadas, errores comunes |
 | Análisis de dependencias | `npm audit --omit=dev --audit-level=high` | Vulnerabilidades conocidas en dependencias de producción (resultado: 0) |
 | Escaneo de secretos | `scripts/check-secrets.sh` | `.env` versionado, claves AWS/GitHub, llaves privadas |
-| Escaneo de imagen | Trivy en stage 4 | Vulnerabilidades HIGH/CRITICAL en la imagen publicada |
+| Escaneo de imagen | Trivy en stage 4 | Vulnerabilidades HIGH/CRITICAL en paquetes del sistema de la imagen publicada; las dependencias Node se cubren con `npm audit` |
 | Dependabot | `.github/dependabot.yml` | Actualizaciones semanales de npm y GitHub Actions |
 | Menor privilegio | Dockerfile y AWS | Usuario no root; IAM con permisos mínimos; Secrets en GitHub |
 
