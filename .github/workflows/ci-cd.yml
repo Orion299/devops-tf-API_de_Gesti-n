@@ -104,11 +104,11 @@ jobs:
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
             ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
       - name: Empaquetar código fuente
-        run: tar --exclude=node_modules --exclude=.git --exclude=coverage -czf source.tar.gz .
+        run: tar --exclude=node_modules --exclude=.git --exclude=coverage --exclude=.venv --exclude=data -czf "$RUNNER_TEMP/source.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
           name: source-${{ github.sha }}
-          path: source.tar.gz
+          path: ${{ runner.temp }}/source.tar.gz
 
   release:
     name: "5 · Release"
