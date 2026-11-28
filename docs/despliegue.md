@@ -35,4 +35,6 @@ kubectl apply -f k8s/
 curl http://<EC2_HOST>:30080/health
 ```
 
+El job valida primero la presencia de `EC2_HOST`, `EC2_USER` y `EC2_SSH_KEY`. Si no están configurados, omite los pasos remotos y lo reporta en el log, de modo que el pipeline no quede en rojo por una condición aún no aprovisionada; en cuanto los Secrets existan, el mismo job ejecuta el despliegue real.
+
 **Estado actual:** el pipeline y los manifiestos están listos; la instancia EC2 y sus Secrets se configurarán cuando el propietario de AWS autorice el acceso (pendiente según lo acordado).

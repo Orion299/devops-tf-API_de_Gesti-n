@@ -218,6 +218,7 @@ seccion(8, "Despliegue en AWS EC2", [
         "Verificar /health hasta 20 veces con intervalo de 3 segundos; si falla, el job falla.",
     ]),
     ("p", "Los manifiestos k8s/deployment.yaml (dos réplicas, probes y recursos) y k8s/service.yaml (NodePort 30080) permiten también desplegar con k3s y cumplir el tema de Kubernetes."),
+    ("p", "El job valida primero la presencia de EC2_HOST, EC2_USER y EC2_SSH_KEY; si faltan, omite los pasos remotos y lo reporta en el log, para que el pipeline no quede en rojo por una condición aún no aprovisionada."),
     ("p", "Estado actual: pipeline y manifiestos listos; la instancia EC2 y sus Secrets quedan pendientes de la autorización de acceso a la cuenta AWS."),
 ])
 

@@ -143,7 +143,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Preparar directory remoto
+      - name: Verificar Secrets de despliegue
+        id: check
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -n "$EC2_HOST" ] && [ -n "$EC2_USER" ] && [ -n "$EC2_SSH_KEY" ]; then
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+            echo "EC2 no configurado: se omiten los pasos de despliegue."
+          fi
+      - name: Preparar directorio remoto
+        if: steps.check.outputs.listo == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -151,6 +165,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: mkdir -p /home/${{ secrets.EC2_USER }}/devops-tf
       - name: Copiar docker-compose, monitoring y k8s
+        if: steps.check.outputs.listo == 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -159,6 +174,7 @@ jobs:
           source: "docker-compose.yml,monitoring/,k8s/,scripts/"
           target: /home/${{ secrets.EC2_USER }}/devops-tf
       - name: Desplegar y verificar /health
+        if: steps.check.outputs.listo == 'true'
         uses: appleboy/ssh-action@v1.0.3
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
