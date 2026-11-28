@@ -172,13 +172,13 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "docker-compose.yml,monitoring/,k8s/,scripts/"
+          source: "docker-compose.ec2.yml,monitoring/,k8s/,scripts/"
           target: /home/${{ secrets.EC2_USER }}/devops-tf
       - name: Desplegar y verificar /health
         if: steps.check.outputs.listo == 'true'
         uses: appleboy/ssh-action@v1.0.3
         env:
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_NAME: ghcr.io/${{ github.repository }}
           IMAGE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
         with:
@@ -193,7 +193,7 @@ jobs:
             IMAGE_NAME="$(echo "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')"
             docker pull "${IMAGE_NAME}:${IMAGE_TAG}"
             export IMAGE_NAME IMAGE_TAG
-            docker compose up -d
+            IMAGE_TAG=latest docker compose -f docker-compose.ec2.yml up -d
             for i in $(seq 1 20); do
               if curl -fsS http://localhost:3000/health; then
                 echo "Despliegue verificado: /health OK"
