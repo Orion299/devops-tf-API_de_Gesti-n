@@ -207,7 +207,7 @@ seccion(8, "Despliegue en AWS EC2", [
     ("lista", [
         "AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY y AWS_REGION.",
         "EC2_HOST, EC2_USER y EC2_SSH_KEY con la llave privada.",
-        "GHCR_TOKEN con permiso read:packages para descargar la imagen.",
+        "GITHUB_TOKEN, provisto por GitHub automáticamente, para descargar la imagen de GHCR.",
     ]),
     ("h2", "Flujo del stage Deploy"),
     ("lista", [
@@ -219,7 +219,8 @@ seccion(8, "Despliegue en AWS EC2", [
     ]),
     ("p", "Los manifiestos k8s/deployment.yaml (dos réplicas, probes y recursos) y k8s/service.yaml (NodePort 30080) permiten también desplegar con k3s y cumplir el tema de Kubernetes."),
     ("p", "El job valida primero la presencia de EC2_HOST, EC2_USER y EC2_SSH_KEY; si faltan, omite los pasos remotos y lo reporta en el log, para que el pipeline no quede en rojo por una condición aún no aprovisionada."),
-    ("p", "Estado actual: pipeline y manifiestos listos; la instancia EC2 y sus Secrets quedan pendientes de la autorización de acceso a la cuenta AWS."),
+    ("p", "Despliegue verificado: instancia i-00691bae5bcdf3efd (Amazon Linux 2023, t3.small, us-east-1) con IP pública 54.237.241.234. El compose de EC2 toma la imagen de GHCR y levanta los cuatro servicios."),
+    ("p", "Respuesta publica comprobada: http://54.237.241.234:3000/health devuelve status ok y db ok. Prometheus reporta el job inventarios-api como up y Grafana responde HTTP 200."),
 ])
 
 seccion(9, "Observabilidad", [
@@ -285,7 +286,7 @@ seccion(13, "Anexos", [
         "Salida del stage Lint sin errores y con 0 vulnerabilidades.",
         "Imagen en GHCR con tags sha-*, latest y v1.0.0.",
         "GitHub Release v1.0.0 con notas y artefacto source.tar.gz.",
-        "Respuesta de /health en la IP pública de EC2.",
+        "Respuesta de http://54.237.241.234:3000/health con status ok y db ok.",
         "Dashboard de Grafana con tráfico generado por scripts/smoke.sh.",
         "docker compose ps con los cuatro servicios activos.",
     ]),

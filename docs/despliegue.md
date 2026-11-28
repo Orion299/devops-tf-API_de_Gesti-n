@@ -13,7 +13,7 @@
 | `EC2_HOST` | IP pública o DNS de la instancia |
 | `EC2_USER` | `ec2-user` (Amazon Linux) o `ubuntu` |
 | `EC2_SSH_KEY` | Contenido de la llave privada (PEM) |
-| `GHCR_TOKEN` | PAT con `read:packages` para descargar la imagen desde EC2 |
+| `GITHUB_TOKEN` | Lo provee GitHub automáticamente para descargar la imagen de GHCR |
 
 > Las llaves se guardan en los Secrets de GitHub o en `~/.aws/credentials` (permisos 600). Nunca se versionan ni se comparten en texto.
 
@@ -24,7 +24,7 @@
 3. `ssh-action` hace `docker login ghcr.io`, `docker pull <imagen>:<tag>`, `docker compose up -d`.
 4. Bucle de verificación de `/health` (20 intentos × 3 s). Si no responde, el job falla.
 
-La URL pública a reportar es `http://<EC2_HOST>:3000/health`.
+La URL pública desplegada es `http://54.237.241.234:3000/health` (instancia `i-00691bae5bcdf3efd`, Amazon Linux 2023 en `us-east-1`, tipo `t3.small`). En EC2 se usa `docker-compose.ec2.yml`, que toma la imagen publicada en GHCR en lugar de compilar localmente.
 
 ## Kubernetes (tema 7)
 
@@ -37,4 +37,4 @@ curl http://<EC2_HOST>:30080/health
 
 El job valida primero la presencia de `EC2_HOST`, `EC2_USER` y `EC2_SSH_KEY`. Si no están configurados, omite los pasos remotos y lo reporta en el log, de modo que el pipeline no quede en rojo por una condición aún no aprovisionada; en cuanto los Secrets existan, el mismo job ejecuta el despliegue real.
 
-**Estado actual:** el pipeline y los manifiestos están listos; la instancia EC2 y sus Secrets se configurarán cuando el propietario de AWS autorice el acceso (pendiente según lo acordado).
+**Estado actual:** instancia creada y verificada. Los cuatro contenedores están activos y `/health` responde públicamente con `status: ok` y `db: ok`. Para que el pipeline pueda redesplegar por sí solo, faltan tres Secrets en GitHub: `EC2_HOST=54.237.241.234`, `EC2_USER=ec2-user` y `EC2_SSH_KEY` (contenido del PEM, sin compartirlo en el chat).

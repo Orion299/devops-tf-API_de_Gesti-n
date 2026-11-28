@@ -25,6 +25,6 @@ Prometheus hace scrape cada 5 s al job `inventarios-api`, además de `prometheus
 
 Provisionado automáticamente desde `monitoring/grafana/`: datasource `prometheus-inventarios` y dashboard `API de Inventarios - DevOps Final` con ocho paneles: servicio arriba, productos, productos bajo mínimo, movimientos, peticiones/s por ruta y estado, unidades, CPU del nodo y latencia media.
 
-Acceso: `http://localhost:3001` (local) o `http://<EC2_HOST>:3001` (producción), usuario `admin` y contraseña definida en `GRAFANA_ADMIN_PASSWORD`.
+Acceso: `http://localhost:3001` (local) o `http://54.237.241.234:3001` (producción), usuario `admin` y contraseña definida en `GRAFANA_ADMIN_PASSWORD`.
 
 **Análisis:** el panel de peticiones permite correlacionar picos de tráfico con latencia; `inventory_low_stock_total` dispara la alerta de reposición del reto; `up{job="inventarios-api"}` es la señal primaria de disponibilidad junto con `/health`.
