@@ -168,3 +168,33 @@ describe('Consultas y observabilidad', () => {
     expect(response.text).toContain('# TYPE http_requests_total counter');
   });
 });
+
+describe('Validación adicional de movimientos', () => {
+  test('rechaza tipo de movimiento inválido con 400 (AAA)', async () => {
+    // Arrange
+    await crearProducto('P-001', 10, 3);
+
+    // Act
+    const response = await request(app)
+      .post('/movements')
+      .send({ sku: 'P-001', tipo: 'descuento', cantidad: 1 });
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/tipo debe ser/);
+  });
+
+  test('rechaza cantidad igual a cero con 400 (AAA)', async () => {
+    // Arrange
+    await crearProducto('P-001', 10, 3);
+
+    // Act
+    const response = await request(app)
+      .post('/movements')
+      .send({ sku: 'P-001', tipo: 'entrada', cantidad: 0 });
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/cantidad debe ser/);
+  });
+});
