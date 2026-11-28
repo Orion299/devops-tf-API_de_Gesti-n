@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventarios-api
+  namespace: default
+  labels:
+    app: inventarios-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inventarios-api
+  template:
+    metadata:
+      labels:
+        app: inventarios-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "3000"
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/orion299/devops-tf-api_de_gesti-n:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: DB_PATH
+              value: /app/data/inventory.db
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: datos
+              mountPath: /app/data
+      volumes:
+        - name: datos
+          emptyDir: {}

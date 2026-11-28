@@ -1,0 +1,109 @@
+{
+  "uid": "inventarios-devops-final",
+  "title": "API de Inventarios - DevOps Final",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "tags": ["devops", "inventarios", "2026-2"],
+  "timezone": "America/Bogota",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Servicio arriba",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{ "expr": "up{job=\"inventarios-api\"}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Productos registrados",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{ "expr": "inventory_products_total", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Productos bajo stock mínimo",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{ "expr": "inventory_low_stock_total", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Movimientos registrados",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{ "expr": "inventory_movements_total", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Peticiones por segundo por ruta y estado",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{
+        "expr": "sum by (route, status) (rate(http_requests_total[1m]))",
+        "legendFormat": "{{route}} · {{status}}",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Unidades disponibles en inventario",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{ "expr": "inventory_units_total", "refId": "A", "legendFormat": "unidades" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Uso de CPU del nodo (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{
+        "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+        "legendFormat": "{{instance}}",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Latencia media de peticiones (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-inventarios" },
+      "targets": [{
+        "expr": "sum by (route) (rate(http_request_duration_seconds_sum[1m])) / clamp_min(sum by (route) (rate(http_request_duration_seconds_count[1m])), 0.001)",
+        "legendFormat": "{{route}}",
+        "refId": "A"
+      }]
+    }
+  ]
+}
