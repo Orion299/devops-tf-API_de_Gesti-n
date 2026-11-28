@@ -124,7 +124,7 @@ jobs:
           path: release-artifact
       - name: Crear GitHub Release cuando hay tag v*
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: v1.0.0 - API de Inventarios
